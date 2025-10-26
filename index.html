@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Anti-cache (utile côté Safari) -->
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Guide d’appel & Outils – C&N Solutions</title>
+<style>
+  :root{
+    --ink:#0b1320; --muted:#6b7280; --line:#e9edf3; --card:#ffffff;
+    --brand1:#6c5ce7; --brand2:#2563eb; --danger:#ef4444; --ok:#16a34a;
+    --shadow:0 10px 30px rgba(15,23,42,.12), 0 6px 14px rgba(15,23,42,.08)
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+    color:var(--ink); background:#fff; -webkit-text-size-adjust:100%;
+    -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility;
+  }
+  a{color:inherit}
+  header{
+    position:sticky; top:0; z-index:40;
+    backdrop-filter:saturate(140%) blur(8px);
+    -webkit-backdrop-filter:saturate(140%) blur(8px);
+    background:rgba(255,255,255,.9); border-bottom:1px solid #eef2ff
+  }
+  .container{max-width:1200px; margin:auto; padding:0 18px}
+  .nav{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700}
+  .brand svg{width:28px; height:28px}
+  .btn{display:inline-flex; align-items:center; gap:10px; padding:10px 14px; font-weight:600; border-radius:12px; border:1px solid #e6e9f4; text-decoration:none; cursor:pointer; background:#fff; -webkit-appearance:none; appearance:none}
+  .btn svg{width:18px; height:18px}
+  .btn-primary{color:#fff; background:linear-gradient(135deg,var(--brand1),var(--brand2)); box-shadow:0 6px 18px rgba(37,99,235,.25); border-color:transparent}
+  .btn-ghost{background:#fff}
+  .btn-danger{color:#fff; background:linear-gradient(135deg,#ef4444,#f97316); border-color:transparent}
+  .btn-ok{color:#fff; background:linear-gradient(135deg,#16a34a,#22c55e); border-color:transparent}
+  .badge{font-size:11px; font-weight:700; padding:2px 6px; border-radius:999px; background:#eef2ff; color:#334155}
+  .hero{padding:40px 0 24px; text-align:center}
+  .hero h1{font-size:clamp(28px,5vw,44px); margin:0}
+  .hero .accent{background:linear-gradient(135deg,var(--brand2),var(--brand1)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .hero p{color:#4b5563; font-size:16px; margin:12px auto 0; max-width:860px}
+  section.block{margin:24px 0 16px}
+  section[id]{scroll-margin-top:90px}
+  .grid{display:grid; grid-template-columns:repeat(12,1fr); gap:14px}
+  .span-6{grid-column:span 6}
+  .span-12{grid-column:span 12}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow)}
+  .p{padding:16px}
+  .muted{color:var(--muted)}
+  .links{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .chip{
+    display:inline-flex; align-items:center; gap:9px; padding:9px 12px;
+    border-radius:999px; border:1px solid #e8ecf6; background:#fff; font-weight:700; text-decoration:none; color:#111; position:relative
+  }
+  .chip:hover{box-shadow:0 4px 16px rgba(37,99,235,.12)}
+  .chip .picon{
+    width:22px; height:22px; border-radius:999px; display:grid; place-items:center; background:#f1f5ff; border:1px solid #e5e7eb;
+    animation:nudge 2.4s ease-in-out infinite
+  }
+  .chip .picon svg{width:14px; height:14px}
+  @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .chip .x{ display:none; position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:999px; background:#fff; border:1px solid #e5e7eb; color:#6b7280; font-size:12px; align-items:center; justify-content:center; cursor:pointer }
+  body.editing .chip .x{display:flex}
+
+  .app{display:flex; align-items:flex-start; gap:14px}
+  .icon{
+    width:48px; height:48px; min-width:48px; min-height:48px; max-width:48px; max-height:48px;
+    flex:0 0 48px; border-radius:9999px; overflow:hidden;
+    background:linear-gradient(135deg,var(--brand2),var(--brand1)); display:grid; place-items:center; color:#fff;
+  }
+  .icon img{width:100%; height:100%; object-fit:contain; border-radius:9999px; display:block}
+
+  details{border:1px solid #e6eaf5; border-radius:12px; padding:10px 12px; background:#fff}
+  details summary{cursor:pointer; font-weight:600}
+
+  /* EDIT */
+  body.editing .editable{outline:2px dashed rgba(124,58,237,.35); outline-offset:2px; border-radius:8px}
+  body.editing [data-admin]{display:inline-flex}
+  [data-admin]{display:none}
+  /* Lecture seule stricte côté Équipe (pas de caret/cursor) */
+  body:not(.editing) .editable{caret-color:transparent; cursor:default}
+
+  /* PAGES (overlays) */
+  .page{
+    position:fixed; inset:0; z-index:60; background:#f8fafc; display:none;
+    overflow-y:auto; -webkit-overflow-scrolling:touch; min-height:100svh;
+  }
+  .page.open{display:block}
+  .page .head{position:sticky; top:0; background:#fff; border-bottom:1px solid #eef2ff; z-index:2}
+  .page .head .row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 18px}
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  .select, select{width:100%; padding:10px 12px; border:1px solid #e6e9f4; border-radius:10px}
+  .tabs{display:flex; flex-wrap:wrap; gap:8px}
+  .tab{padding:8px 12px; border-radius:999px; border:1px solid #e8ecf6; background:#fff; cursor:pointer; font-weight:600}
+  .tab.active{background:linear-gradient(135deg,var(--brand1),var(--brand2)); color:#fff; border-color:transparent}
+  .editor{min-height:180px; padding:12px; border-radius:12px; border:1px dashed #d8def0; background:#fff; line-height:1.5; white-space:pre-wrap}
+  .page .container{padding-bottom:140px}
+
+  /* Modals */
+  .modal{position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center; background:rgba(15,23,42,.4)}
+  .modal.open{display:flex}
+  .modal .sheet{background:#fff; border-radius:16px; padding:18px; width:min(580px,92vw); box-shadow:var(--shadow)}
+  /* MODALS opaques (login) : on ne voit plus derrière */
+  .modal--solid{ background:#fff !important; }
+  .modal .sheet h3{margin:0 0 8px}
+  .field{display:flex; flex-direction:column; gap:6px}
+  .field input, .field select, .field textarea{padding:10px 12px; border:1px solid #e6e9f4; border-radius:10px; -webkit-appearance:none; appearance:none}
+  .field textarea{min-height:120px; resize:vertical}
+  .field .inline{display:flex; gap:8px; align-items:center}
+  .field .inline button{padding:8px 10px}
+
+  /* Format toolbar */
+  #formatBar{position:fixed; right:18px; bottom:18px; z-index:75; display:none; gap:6px; align-items:center; background:#fff; border:1px solid #e8ecf6; border-radius:999px; box-shadow:var(--shadow); padding:6px}
+  #formatBar .btn{padding:6px 10px; border-radius:999px}
+  #formatBar input[type="color"]{width:32px; height:32px; padding:0; border:none; background:none}
+
+  /* Crayon + Enregistrer (admin) */
+  #editFab{
+    position:fixed; right:18px; bottom:88px; z-index:76; display:none;
+    width:52px; height:52px; border-radius:999px; border:1px solid #e6e9f4;
+    background:#fff; box-shadow:var(--shadow); font-size:22px; align-items:center; justify-content:center; cursor:pointer;
+  }
+  #editFab.active{outline:3px solid rgba(37,99,235,.25)}
+
+  #saveFab{
+    position:fixed; right:18px; bottom:148px; z-index:76; display:none;
+    width:52px; height:52px; border-radius:999px; border:1px solid #e6e9f4;
+    background:linear-gradient(135deg,var(--brand1),var(--brand2)); color:#fff;
+    box-shadow:var(--shadow); font-size:22px; align-items:center; justify-content:center; cursor:pointer;
+    transition:filter .15s ease, transform .15s ease, background .25s ease;
+  }
+
+  /* Badge utilisateur */
+  #userBadge{ margin-left:6px; font-weight:600; color:#334155; }
+
+  /* Notifications */
+  #notifyStack{
+    position:fixed; right:18px; top:18px; z-index:95;
+    display:flex; flex-direction:column; gap:10px; pointer-events:none
+  }
+  .note{
+    pointer-events:auto; display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:12px; border:1px solid #e6e9f4;
+    background:#111827; color:#fff; box-shadow:var(--shadow);
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .note--ok{ background:linear-gradient(135deg,#16a34a,#22c55e); border-color:transparent }
+  .note--err{ background:linear-gradient(135deg,#ef4444,#f97316); border-color:transparent }
+  .note--info{ background:#111827; color:#fff }
+
+  @media (max-width:1080px){.container{max-width:100%;} .grid{grid-template-columns:repeat(12,1fr)}}
+  @media (max-width:960px){.grid{grid-template-columns:1fr 1fr}.span-6{grid-column:span 1}.span-12{grid-column:span 2}}
+  @media (max-width:560px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5z" fill="url(#g)"/><defs><linearGradient id="g" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#6c5ce7"/></linearGradient></defs></svg>
+      <div>Guide d’appel <span class="muted">· C&N Solutions</span></div>
+    </div>
+    <div class="row">
+      <button id="btnScripts" class="btn btn-primary" type="button">Scripts d’appel</button>
+      <button id="btnTools" class="btn btn-ghost" type="button">Outils à installer</button>
+      <button id="btnWellbeing" class="btn btn-ghost" type="button">Sécurité & Bien-être</button>
+      <!-- Réglages : visible UNIQUEMENT pour Admin -->
+      <button id="settingsBtn" class="btn btn-ghost" type="button" style="display:none">Réglages</button>
+      <span id="userBadge" class="badge" style="display:none"></span>
+      <button id="logoutBtn" class="btn btn-ghost" type="button" style="display:none">Déconnexion</button>
+      <a id="exportBtn" class="btn btn-primary" data-admin href="#" style="display:none">Exporter</a>
+      <button id="importBtn" class="btn btn-ghost" data-admin type="button" style="display:none">Importer</button>
+    </div>
+  </div>
+</header>
+
+<div class="container hero">
+  <h1 class="editable" data-key="hero-title">Bienvenue — <span class="accent">Guide technique de C&N Solutions</span></h1>
+  <p class="editable" data-key="hero-sub">Que vous soyez <b>stagiaire</b> ou <b>employé</b>, ce guide vous aide sur les scripts, outils, <b>sécurité</b> et <b>bien-être</b>.</p>
+</div>
+
+<!-- PAGE SCRIPTS -->
+<div id="scriptsPage" class="page" aria-hidden="true">
+  <div class="head">
+    <div class="row">
+      <button id="btnBackScripts" class="btn btn-ghost" type="button">← Accueil</button>
+      <div style="font-weight:700">Scripts d’appel par agence</div>
+      <div class="row">
+        <a id="saveBtnScripts" class="btn btn-ok" data-admin href="#" style="display:none">Enregistrer</a>
+      </div>
+    </div>
+  </div>
+  <div class="container" style="padding:18px">
+    <div class="card">
+      <div class="p">
+        <div class="row">
+          <label class="muted" for="agencySel" style="min-width:140px">Agence</label>
+          <select id="agencySel" class="select" style="max-width:360px"></select>
+          <button id="addAgency" class="btn btn-ghost" data-admin type="button" style="display:none">Ajouter une agence</button>
+        </div>
+        <div class="tabs" id="scenarioTabs" style="margin-top:12px"></div>
+        <div style="margin-top:12px">
+          <h4 style="margin:6px 0">Script</h4>
+          <div id="scriptEditor" class="editor"></div>
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:10px">
+          <button id="addScenario" class="btn btn-ghost" data-admin type="button" style="display:none">Nouveau scénario</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE OUTILS -->
+<div id="toolsPage" class="page" aria-hidden="true">
+  <div class="head">
+    <div class="row">
+      <button id="btnBackTools" class="btn btn-ghost" type="button">← Accueil</button>
+      <div style="font-weight:700">Outils essentiels à installer</div>
+      <div class="row">
+        <button id="addApp" class="btn btn-ghost" data-admin type="button" style="display:none">Ajouter un outil</button>
+      </div>
+    </div>
+  </div>
+  <div class="container" style="padding:18px">
+    <section class="block">
+      <div id="appsGrid" class="grid">
+        <!-- WhatsApp Business -->
+        <article class="card span-6 app-card" data-app-id="whatsapp">
+          <div class="p">
+            <div class="app">
+              <div class="icon editable-logo" data-logo-key="wa-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp"></div>
+              <div style="flex:1">
+                <h3 class="editable" data-key="wa-title">WhatsApp <b>Business</b></h3>
+                <div class="muted editable" data-key="wa-desc">Utilisez uniquement l’app <b>Business</b> pour les modèles et multi-appareils.</div>
+                <div class="links">
+                  <a class="chip editable-link" data-key="wa-web" href="https://web.whatsapp.com" target="_blank" rel="noopener"><span class="picon" data-plat="web"></span>Web</a>
+                  <a class="chip editable-link" data-key="wa-android" href="https://play.google.com/store/apps/details?id=com.whatsapp.w4b" target="_blank" rel="noopener"><span class="picon" data-plat="android"></span>Android</a>
+                  <a class="chip editable-link" data-key="wa-ios" href="https://apps.apple.com/app/whatsapp-business/id1391973731" target="_blank" rel="noopener"><span class="picon" data-plat="ios"></span>iOS</a>
+                </div>
+                <div class="row" data-admin style="margin-top:10px; display:none">
+                  <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+                </div>
+                <details class="editable" data-key="wa-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
+                  <ol><li>Ouvrir l’app et configurer le profil pro.</li><li>Créer vos modèles (confirmation, report…).</li><li>Activer multi-appareils si besoin.</li></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Leboncoin -->
+        <article class="card span-6 app-card" data-app-id="lbc">
+          <div class="p">
+            <div class="app">
+              <div class="icon editable-logo" data-logo-key="lbc-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/7/7b/LeBonCoin_logo.svg" alt="Leboncoin"></div>
+              <div style="flex:1">
+                <h3 class="editable" data-key="lbc-title">Leboncoin – Prospection</h3>
+                <div class="muted editable" data-key="lbc-desc">Filtrez les annonces, préparez le pitch, puis qualifiez.</div>
+                <div class="links">
+                  <a class="chip editable-link" data-key="lbc-web" href="https://www.leboncoin.fr" target="_blank" rel="noopener"><span class="picon" data-plat="web"></span>Web</a>
+                  <a class="chip editable-link" data-key="lbc-android" href="https://play.google.com/store/apps/details?id=fr.leboncoin" target="_blank" rel="noopener"><span class="picon" data-plat="android"></span>Android</a>
+                  <a class="chip editable-link" data-key="lbc-ios" href="https://apps.apple.com/fr/app/leboncoin/id484115113" target="_blank" rel="noopener"><span class="picon" data-plat="ios"></span>iOS</a>
+                </div>
+                <div class="row" data-admin style="margin-top:10px; display:none">
+                  <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+                </div>
+                <details class="editable" data-key="lbc-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
+                  <ol><li>Filtres (modèle, prix, distance).</li><li>Questions clés (état, CT, historique).</li><li>Appel avec script d’ouverture.</li></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Keyyo -->
+        <article class="card span-6 app-card" data-app-id="keyyo">
+          <div class="p">
+            <div class="app">
+              <div class="icon editable-logo" data-logo-key="ky-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/9/9f/Keyyo_logo.png" alt="Keyyo"></div>
+              <div style="flex:1">
+                <h3 class="editable" data-key="ky-title">Keyyo – Téléphonie</h3>
+                <div class="muted editable" data-key="ky-desc">Installez Keyyo Phone et connectez votre compte.</div>
+                <div class="links">
+                  <a class="chip editable-link" data-key="ky-mac" href="https://docs.keyyo.com/docs/telephonie-fixe/guides-installation/logiciels/installer-keyyo-phone-pour-mac/" target="_blank" rel="noopener"><span class="picon" data-plat="mac"></span>macOS</a>
+                  <a class="chip editable-link" data-key="ky-win" href="https://docs.keyyo.com/docs/telephonie-fixe/guides-installation/logiciels/installer-keyyo-phone-pour-station-de-travail/" target="_blank" rel="noopener"><span class="picon" data-plat="windows"></span>Windows</a>
+                  <a class="chip editable-link" data-key="ky-android" href="https://play.google.com/store/apps/details?id=com.keyyo.voip" target="_blank" rel="noopener"><span class="picon" data-plat="android"></span>Android</a>
+                  <a class="chip editable-link" data-key="ky-ios" href="https://apps.apple.com/fr/app/keyyo-phone/id582262115" target="_blank" rel="noopener"><span class="picon" data-plat="ios"></span>iPhone</a>
+                </div>
+                <div class="row" data-admin style="margin-top:10px; display:none">
+                  <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+                </div>
+                <details class="editable" data-key="ky-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
+                  <ol><li>Installer selon votre OS.</li><li>Entrer les identifiants fournis.</li><li>Tester l’audio et le micro.</li></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Google Agenda -->
+        <article class="card span-6 app-card" data-app-id="agenda">
+          <div class="p">
+            <div class="app">
+              <div class="icon editable-logo" data-logo-key="ga-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg" alt="Google Agenda"></div>
+              <div style="flex:1">
+                <h3 class="editable" data-key="ga-title">Google Agenda</h3>
+                <div class="muted editable" data-key="ga-desc">Vérifiez les agendas partagés avant de proposer un créneau.</div>
+                <div class="links">
+                  <a class="chip editable-link" data-key="ga-web" href="https://calendar.google.com" target="_blank" rel="noopener"><span class="picon" data-plat="web"></span>Web</a>
+                  <a class="chip editable-link" data-key="ga-android" href="https://play.google.com/store/apps/details?id=com.google.android.calendar" target="_blank" rel="noopener"><span class="picon" data-plat="android"></span>Android</a>
+                  <a class="chip editable-link" data-key="ga-ios" href="https://apps.apple.com/app/google-calendar/id909319292" target="_blank" rel="noopener"><span class="picon" data-plat="ios"></span>iOS</a>
+                </div>
+                <div class="row" data-admin style="margin-top:10px; display:none">
+                  <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+                </div>
+                <details class="editable" data-key="ga-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
+                  <ol><li>Activer le partage d’agences.</li><li>Créer l’événement au bon calendrier.</li><li>Ajouter description + documents.</li></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- C&N RDV -->
+        <article class="card span-6 app-card" data-app-id="cnrdv">
+          <div class="p">
+            <div class="app">
+              <div class="icon editable-logo" data-logo-key="cnrdv-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/3/3b/OOjs_UI_icon_calendar.svg" alt="RDV"></div>
+              <div style="flex:1">
+                <h3 class="editable" data-key="cnrdv-title">C&N RDV — prise de rendez-vous</h3>
+                <div class="muted editable" data-key="cnrdv-desc">Connexion <b>prénom</b> + <b>mot de passe équipe</b>, enregistrez <b>RDV</b> et <b>rappels</b>.</div>
+                <div class="links">
+                  <a class="chip editable-link" data-key="cnrdv-web" href="https://cetn-rdv-conf.netlify.app/" target="_blank" rel="noopener"><span class="picon" data-plat="web"></span>Ouvrir</a>
+                </div>
+                <div class="row" data-admin style="margin-top:10px; display:none">
+                  <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+                </div>
+                <details class="editable" data-key="cnrdv-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
+                  <ol><li>Ouvrir via le bouton « Ouvrir ».</li><li>Entrer votre <b>prénom</b> + <b>mot de passe équipe</b>.</li><li>Ajouter un RDV, définir le rappel, valider.</li></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- PAGE SÉCURITÉ & BIEN-ÊTRE -->
+<div id="wellbeingPage" class="page" aria-hidden="true">
+  <div class="head">
+    <div class="row">
+      <button id="btnBackWellbeing" class="btn btn-ghost" type="button">← Accueil</button>
+      <div style="font-weight:700">Sécurité & Bien-être</div>
+      <div class="row">
+        <button id="addWBLink" class="btn btn-ghost" data-admin type="button" style="display:none">Ajouter un contact</button>
+      </div>
+    </div>
+  </div>
+  <div class="container" style="padding:18px">
+    <section class="block">
+      <div class="grid">
+        <article class="card span-12">
+          <div class="p">
+            <h3>Contacts utiles</h3>
+            <div class="links" id="wbContacts">
+              <a class="chip editable-link" data-key="wb-cns" href="tel:0985408925" target="_blank"><span class="picon" data-plat="phone"></span>C&N Solutions — 09 85 40 89 25</a>
+              <a class="chip editable-link" data-key="wb-15" href="tel:15" target="_blank"><span class="picon" data-plat="phone"></span>Urgence santé — 15 (SAMU)</a>
+            </div>
+            <p class="muted" style="margin-top:10px">Ces contacts sont affichés pour toute l’équipe.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- NOTIFY STACK -->
+<div id="notifyStack" aria-live="polite" aria-atomic="true"></div>
+
+<!-- FORMAT TOOLBAR -->
+<div id="formatBar" data-admin>
+  <button class="btn" data-cmd="bold" type="button"><b>B</b></button>
+  <button class="btn" data-cmd="italic" type="button"><i>I</i></button>
+  <button class="btn" data-cmd="underline" type="button"><u>U</u></button>
+  <input id="foreColorPicker" type="color" title="Couleur du texte" />
+  <button class="btn" data-cmd="removeFormat" type="button">Effacer</button>
+</div>
+
+<!-- CRAYON (admin) -->
+<button id="editFab" title="Modifier la page" aria-label="Modifier">✏️</button>
+<!-- ENREGISTRER (admin) -->
+<button id="saveFab" title="Enregistrer" aria-label="Enregistrer">💾</button>
+
+<!-- MODAL CHOIX DU RÔLE (OPAQUE) -->
+<div id="roleGate" class="modal modal--solid" role="dialog" aria-modal="true" aria-labelledby="roleGateTitle" style="display:none">
+  <div class="sheet">
+    <h3 id="roleGateTitle">Choisissez votre espace</h3>
+    <p class="muted" style="margin-top:0">Accès direct <b>Admin</b> ou connexion côté <b>Équipe</b>.</p>
+    <div class="row" style="justify-content:flex-end; margin-top:12px">
+      <button id="gateTeam" class="btn btn-ghost" type="button">Accès Équipe</button>
+      <button id="gateAdmin" class="btn btn-primary" type="button">Accès Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AUTH (équipe) OPAQUE -->
+<div id="authModal" class="modal modal--solid" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="sheet">
+    <h3 id="authTitle">Connexion Équipe</h3>
+    <p class="muted" style="margin-top:0">Entrez votre <b>prénom</b> et le <b>mot de passe</b> équipe.</p>
+    <div class="field"><label>Prénom</label><input id="firstName" type="text" placeholder="Prénom" autocomplete="given-name" /></div>
+    <div class="field"><label>Mot de passe</label>
+      <div class="inline">
+        <input id="authPass" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <button id="toggleTeamPass" class="btn btn-ghost" type="button">Afficher</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between; margin-top:12px">
+      <button id="backFromTeam" class="btn btn-ghost" type="button">← Retour</button>
+      <button id="authLogin" class="btn btn-primary" type="button">Se connecter</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADMIN (OPAQUE) -->
+<div id="adminModal" class="modal modal--solid" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="sheet">
+    <h3 id="adminTitle">Accès Admin</h3>
+    <p class="muted" style="margin-top:0">Saisissez le <b>PIN admin</b> 
+    <div class="field"><label>PIN admin</label>
+      <div class="inline">
+        <input id="adminPass" type="password" placeholder="••••" inputmode="numeric" autocomplete="current-password" />
+        <button id="toggleAdminPass" class="btn btn-ghost" type="button">Afficher</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between; margin-top:12px">
+      <button id="backFromAdmin" class="btn btn-ghost" type="button">← Retour</button>
+      <button id="adminLogin" class="btn btn-primary" type="button">Entrer en Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SETTINGS (semi-transparent) -->
+<div id="settingsModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet">
+    <h3 id="settingsTitle">Réglages admin</h3>
+    <p class="muted" style="margin-top:0">Modifiez le <b>mot de passe équipe</b> et le <b>PIN admin</b>. Consultez les <b>connexions récentes</b> ci-dessous.</p>
+
+    <!-- Connexions récentes (ADMIN) -->
+    <div class="field">
+      <label style="font-weight:700">Connexions récentes</label>
+      <div id="loginBox" style="max-height:220px; overflow:auto; border:1px solid #e6e9f4; border-radius:10px; padding:10px">
+        <ul id="loginList" style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;">
+          <li class="muted">Chargement…</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:12px"><label>Nouveau mot de passe équipe</label>
+      <div class="inline">
+        <input id="newTeamPass" type="password" placeholder="Nouveau mot de passe équipe" autocomplete="new-password" />
+        <button id="toggleNewTeam" class="btn btn-ghost" type="button">Afficher</button>
+      </div>
+    </div>
+    <div class="field"><label>Nouveau PIN admin</label>
+      <div class="inline">
+        <input id="newAdminPass" type="password" placeholder="Nouveau PIN admin" autocomplete="new-password" />
+        <button id="toggleNewAdmin" class="btn btn-ghost" type="button">Afficher</button>
+      </div>
+    </div>
+    <div class="row" style="justify-content:space-between; margin-top:12px">
+      <button id="resetPasses" class="btn btn-ghost" type="button">Réinitialiser (défauts)</button>
+      <div class="row">
+        <button id="closeSettings" class="btn btn-ghost" type="button">Annuler</button>
+        <button id="saveSettings" class="btn btn-primary" type="button">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<input id="importFile" type="file" accept="application/json" style="display:none" />
+<input id="logoFile" type="file" accept="image/*" style="display:none" />
+
+<!-- ============ Firebase (auth anonyme + config/auth auto-init) ============ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+  import {
+    getFirestore, doc, getDoc, setDoc, updateDoc, serverTimestamp,
+    collection, getDocs, query, orderBy, startAt, endAt, addDoc, limit, deleteDoc
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+  (async () => {
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-UsFTXmWRCkqoH-ns3D8I0NtHRtFgxQ0",
+      authDomain: "script-et-bienvenue.firebaseapp.com",
+      projectId: "script-et-bienvenue",
+      storageBucket: "script-et-bienvenue.firebasestorage.app",
+      messagingSenderId: "680750072715",
+      appId: "1:680750072715:web:ad2278ac38e455b70aa58e",
+      measurementId: "G-CGN2EXFBWC"
+    };
+
+    const DEFAULT_TEAM_PASS = "cn-team-2025";
+    const DEFAULT_ADMIN_PIN  = "972";
+
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db   = getFirestore(app);
+
+    try { await signInAnonymously(auth); } catch(e) {}
+
+    const AUTH_REF = doc(db, "config", "auth");
+
+    async function ensureAuthDoc(){
+      const snap = await getDoc(AUTH_REF);
+      if(!snap.exists()){
+        await setDoc(AUTH_REF,{
+          teamPass: DEFAULT_TEAM_PASS,
+          adminPin: DEFAULT_ADMIN_PIN,
+          createdAt: serverTimestamp()
+        },{merge:true});
+        console.info("[bootstrap] config/auth créé");
+      }
+    }
+
+    async function teamSignIn(firstName, pass){
+      await ensureAuthDoc();
+      const snap = await getDoc(AUTH_REF);
+      const teamPass = (snap.data() && (snap.data().teamPass || "") || "").trim();
+      if((pass||"").trim() !== teamPass) throw new Error("BAD_TEAM_PASS");
+      return true;
+    }
+
+    async function adminSignIn(pin){
+      await ensureAuthDoc();
+      const snap = await getDoc(AUTH_REF);
+      const adminPin = (snap.data() && (snap.data().adminPin || "") || "").trim();
+      if((pin||"").trim() !== adminPin) throw new Error("BAD_ADMIN_PIN");
+      return true;
+    }
+
+    async function changeTeamPass(newPass){
+      if(!newPass || !newPass.trim()) throw new Error("EMPTY");
+      await setDoc(AUTH_REF,{ teamPass:newPass.trim(), updatedAt:serverTimestamp() },{merge:true});
+    }
+
+    async function changeAdminPass(currentPin, newPin){
+      await ensureAuthDoc();
+      const snap = await getDoc(AUTH_REF);
+      const adminPin = (snap.data() && (snap.data().adminPin || "") || "").trim();
+      if((currentPin||"").trim() !== adminPin) throw new Error("BAD_CURRENT_PIN");
+      if(!newPin || !newPin.trim()) throw new Error("EMPTY");
+      await updateDoc(AUTH_REF,{ adminPin:newPin.trim(), updatedAt:serverTimestamp() });
+    }
+
+    async function resetAuthToDefaults(){
+      await ensureAuthDoc();
+      await setDoc(AUTH_REF,{ teamPass: DEFAULT_TEAM_PASS, adminPin: DEFAULT_ADMIN_PIN, updatedAt: serverTimestamp() },{merge:true});
+    }
+
+    window.__fb = {
+      app, auth, db,
+      teamSignIn, adminSignIn, changeTeamPass, changeAdminPass, resetAuthToDefaults,
+      doc, getDoc, setDoc, updateDoc, collection, getDocs, query, orderBy, startAt, endAt, serverTimestamp,
+      addDoc, limit, deleteDoc
+    };
+
+    document.dispatchEvent(new CustomEvent('fb:ready'));
+  })();
+</script>
+
+<!-- ====================== Logique UI ====================== -->
+<script>
+function waitForFirebase(ms=10000){
+  return new Promise((resolve, reject)=>{
+    if(window.__fb) return resolve();
+    const onReady=()=>{ cleanup(); resolve(); };
+    const cleanup=()=>{ document.removeEventListener('fb:ready', onReady); clearTimeout(t); };
+    document.addEventListener('fb:ready', onReady, { once:true });
+    const t=setTimeout(()=>{ cleanup(); reject(new Error('Firebase non initialisé')); }, ms);
+    const poll=setInterval(()=>{ if(window.__fb){ clearInterval(poll); cleanup(); resolve(); } }, 50);
+  });
+}
+
+(async function(){
+  'use strict';
+
+  const LS = 'cnGuideStandaloneSpark::';
+  const $=(s,r=document)=>r.querySelector(s); const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const lset=(k,v)=>{ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} };
+  const lget=(k,d=null)=>{ try{ const v=localStorage.getItem(LS+k); return v? JSON.parse(v): d; }catch(e){ return d } };
+  const lrm=(k)=>{ try{ localStorage.removeItem(LS+k); }catch(e){} };
+
+  /* Notifications */
+  const nstack = document.getElementById('notifyStack');
+  function notify(message, type='info', duration=1800){
+    const box=document.createElement('div');
+    box.className=`note note--${type==='ok'?'ok':type==='err'?'err':'info'}`;
+    box.innerHTML = `<span>${message}</span><span class="x" title="Fermer">×</span>`;
+    box.style.opacity='0'; box.style.transform='translateY(-6px)';
+    nstack.appendChild(box);
+    requestAnimationFrame(()=>{ box.style.opacity='1'; box.style.transform='translateY(0)'; });
+    const close=()=>{ box.style.opacity='0'; box.style.transform='translateY(-6px)'; setTimeout(()=>box.remove(),180); };
+    box.querySelector('.x').addEventListener('click', close);
+    if(duration>0) setTimeout(close, duration);
+  }
+  const toast=(m)=>notify(m,'info');
+
+  const roleGate=$('#roleGate');
+  const authModal=$('#authModal'); const firstName=$('#firstName'); const authPass=$('#authPass');
+  const adminModal=$('#adminModal'); const adminPass=$('#adminPass');
+  const settingsBtn=$('#settingsBtn');
+  const logoutBtn=$('#logoutBtn');
+  const editFab=$('#editFab');
+  const saveFab=$('#saveFab');
+  const appsGrid=$('#appsGrid');
+  const userBadge=$('#userBadge');
+
+  let session=lget('session');
+  let adminSession=!!lget('adminSession',false);
+  let editing=false;
+
+  /* Blocage global : pas d’édition côté Équipe */
+  document.addEventListener('beforeinput', (e)=>{ if(!editing && e.target.closest('.editable')) e.preventDefault(); }, true);
+  document.addEventListener('keydown', (e)=>{
+    if(editing) return;
+    const inEditable = e.target && e.target.closest && e.target.closest('.editable');
+    if(!inEditable) return;
+    const keys=['Backspace','Delete','Enter','Tab'];
+    if(keys.includes(e.key) || (e.ctrlKey||e.metaKey) && ['x','v'].includes(e.key.toLowerCase())){
+      e.preventDefault();
+    }
+  }, true);
+  document.addEventListener('focusin', (e)=>{ if(!editing && e.target.closest('.editable')) e.target.blur(); }, true);
+
+  /* Porte d’entrée rôle */
+  if(!session && !adminSession){
+    roleGate.style.display='flex';
+    roleGate.classList.add('open');
+  }
+  $('#gateTeam')?.addEventListener('click', ()=>{
+    roleGate.classList.remove('open'); roleGate.style.display='none';
+    authModal.classList.add('open'); setTimeout(()=>firstName?.focus(), 0);
+  });
+  $('#gateAdmin')?.addEventListener('click', ()=>{
+    roleGate.classList.remove('open'); roleGate.style.display='none';
+    adminModal.classList.add('open'); setTimeout(()=>adminPass?.focus(), 0);
+  });
+  $('#backFromTeam')?.addEventListener('click', ()=>{
+    authModal.classList.remove('open');
+    roleGate.style.display='flex'; roleGate.classList.add('open');
+  });
+  $('#backFromAdmin')?.addEventListener('click', ()=>{
+    adminModal.classList.remove('open');
+    roleGate.style.display='flex'; roleGate.classList.add('open');
+  });
+
+  try{ await waitForFirebase(); }catch(e){ console.error(e); notify("Erreur d'initialisation. Recharge la page.", 'err', 3000); return; }
+
+  /* ===== Connexions récentes (écriture + lecture) ===== */
+  async function logTeamLogin(name){
+    try{
+      await __fb.addDoc(__fb.collection(__fb.db,'logins'), {
+        firstName: (name||'').trim() || 'Inconnu',
+        role: 'équipe',
+        createdAt: __fb.serverTimestamp()
+      });
+    }catch(e){ console.warn('logTeamLogin', e?.message||e); }
+  }
+  function fmtDate(ts){
+    if(!ts) return '';
+    let d = ts?.toDate ? ts.toDate() : (typeof ts==='number' ? new Date(ts) : new Date());
+    try{
+      return d.toLocaleString('fr-FR', { dateStyle:'short', timeStyle:'short' });
+    }catch{ return d.toISOString(); }
+  }
+  async function populateRecentLogins(limitCount=20){
+    const list = document.getElementById('loginList');
+    if(!list) return;
+    list.innerHTML = `<li class="muted">Chargement…</li>`;
+    try{
+      const q = __fb.query(
+        __fb.collection(__fb.db,'logins'),
+        __fb.orderBy('createdAt','desc'),
+        __fb.limit(limitCount)
+      );
+      const snap = await __fb.getDocs(q);
+      const items = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+      if(items.length===0){
+        list.innerHTML = `<li class="muted">Aucune connexion récente.</li>`;
+        return;
+      }
+      list.innerHTML = items.map(row=>{
+        const initial = (row.firstName||'?').trim().charAt(0).toUpperCase() || '?';
+        return `
+          <li class="row" style="justify-content:space-between; align-items:center">
+            <span style="display:flex; align-items:center; gap:10px">
+              <span style="width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:#eef2ff;border:1px solid #e6e9f4;color:#2563eb;font-weight:800">${initial}</span>
+              <span><b>${(row.firstName||'Inconnu')}</b> <span class="muted">· Équipe</span></span>
+            </span>
+            <span class="muted" style="display:flex; align-items:center; gap:8px">
+              ${fmtDate(row.createdAt)}
+              <button title="Supprimer" aria-label="Supprimer" data-del="${row.id}"
+                style="border:none;background:transparent;cursor:pointer;padding:4px;line-height:0;opacity:.6">
+                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                  <path d="M9 3h6a1 1 0 011 1v1h4v2h-1v12a2 2 0 01-2 2H7a2 2 0 01-2-2V7H4V5h4V4a1 1 0 011-1zm8 4H7v12h10V7zM9 9h2v8H9V9zm4 0h2v8h-2V9z" fill="currentColor"/>
+                </svg>
+              </button>
+            </span>
+          </li>
+        `;
+      }).join('');
+    }catch(e){
+      console.warn('populateRecentLogins', e?.message||e);
+      list.innerHTML = `<li class="muted">Impossible de charger les connexions.</li>`;
+    }
+  }
+  /* ===== suppression via petite poubelle ===== */
+  (function attachLoginDeleteHandler(){
+    const list = document.getElementById('loginList');
+    if(!list) return;
+    list.addEventListener('click', async (e)=>{
+      const btn = e.target.closest('[data-del]');
+      if(!btn) return;
+      if(!adminSession) return notify('Réservé admin','err');
+      const id = btn.getAttribute('data-del');
+      if(!id) return;
+      if(!confirm('Supprimer cette connexion ?')) return;
+      try{
+        await __fb.deleteDoc(__fb.doc(__fb.db,'logins', id));
+        notify('Connexion supprimée','ok');
+        populateRecentLogins();
+      }catch(err){
+        notify('Suppression impossible','err');
+      }
+    });
+  })();
+  /* ===================================================== */
+
+  /* ------- PERSISTENCE APPS GRID -------- */
+  function saveAppsHTML(){
+    if(!appsGrid) return;
+    const html = appsGrid.innerHTML;
+    save('appsHTML', html);
+  }
+  /* -------------------------------------- */
+
+  async function tryTeamLogin(){
+    const n=(firstName.value||'').trim();
+    const p=(authPass.value||'');
+    if(!n||!p) return notify('Prénom et mot de passe requis.', 'err');
+    try{ await __fb.teamSignIn(n,p); } catch{ return notify('Mot de passe équipe incorrect.', 'err'); }
+    session={ name:n, admin:false }; lset('session', session);
+    adminSession=false; lset('adminSession', false);
+
+    /* On garde le modal OUVERT, on hydrate d’abord (pas de flash derrière) */
+    await hydrateFromCloud();
+
+    /* Logguer la connexion équipe puis fermer le modal */
+    logTeamLogin(n);
+    authModal.classList.remove('open');
+
+    setEditing(false); updateAdminUI(); updateAuthUI();
+    notify('Connecté (Équipe).','ok');
+  }
+  $('#authLogin').addEventListener('click', tryTeamLogin);
+  [firstName, authPass].forEach(inp=> inp.addEventListener('keydown', e=>{ if(e.key==='Enter') tryTeamLogin(); }));
+  $('#toggleTeamPass').addEventListener('click', ()=>{ authPass.type = (authPass.type==='password'?'text':'password'); });
+
+  /* Réglages : uniquement pour Admin (charge aussi les connexions récentes) */
+  settingsBtn.addEventListener('click', ()=>{
+    if(!adminSession) return;
+    $('#settingsModal').classList.add('open');
+    populateRecentLogins(); // charger la liste à l’ouverture
+  });
+
+  async function tryAdminLogin(){
+    const p=(adminPass.value||'');
+    try{
+      await __fb.adminSignIn(p);
+      adminSession=true; lset('adminSession', true);
+      if(!session){ session={name:'ADMIN', admin:true}; lset('session', session); }
+
+      /* Hydrater D’ABORD pour éviter tout décalage d’affichage */
+      await hydrateFromCloud();
+
+      /* Puis fermer le modal */
+      adminModal.classList.remove('open');
+
+      setEditing(false); updateAdminUI(); updateAuthUI();
+      notify('Connecté en Admin.','ok');
+      // précharger la liste de connexions la première fois
+      populateRecentLogins();
+    }catch{ notify('PIN admin incorrect.', 'err'); }
+  }
+  $('#adminLogin').addEventListener('click', tryAdminLogin);
+  adminPass.addEventListener('keydown', e=>{ if(e.key==='Enter') tryAdminLogin(); });
+  $('#toggleAdminPass').addEventListener('click', ()=>{ adminPass.type = (adminPass.type==='password'?'text':'password'); });
+
+  /* Crayon : toggle édition (admin uniquement) */
+  editFab.addEventListener('click', ()=>{
+    if(!adminSession) return notify('Réservé admin', 'err');
+    setEditing(!editing);
+    notify(editing?'Mode édition activé.':'Mode édition désactivé.','info');
+  });
+
+  /* Effet visuel sur le bouton 💾 lors de l’enregistrement */
+  function flashSaveFab(){
+    if(!saveFab) return;
+    const oldHTML = saveFab.innerHTML;
+    const oldBG = saveFab.style.background;
+    saveFab.innerHTML = '✓';
+    saveFab.style.background = 'linear-gradient(135deg,#16a34a,#22c55e)';
+    saveFab.style.transform = 'scale(1.03)';
+    setTimeout(()=>{
+      saveFab.innerHTML = oldHTML || '💾';
+      saveFab.style.background = oldBG || 'linear-gradient(135deg,var(--brand1),var(--brand2))';
+      saveFab.style.transform = 'scale(1.0)';
+    }, 900);
+  }
+
+  /* Bouton Enregistrer global (admin seulement) */
+  saveFab.addEventListener('click', ()=>{ if(!adminSession) return; saveAll(); });
+  window.addEventListener('beforeunload', ()=>{ if(editing){ try { saveAll(true); } catch(e){} } });
+
+  function setEditing(on){
+    editing=!!on && adminSession;
+    document.body.classList.toggle('editing', editing);
+    $$('.editable').forEach(el=>{
+      if(editing){
+        el.setAttribute('contenteditable','true');
+      }else{
+        el.removeAttribute('contenteditable');
+      }
+    });
+    $$('#saveBtnScripts, #addScenario, #addAgency, #addApp, [data-admin], #exportBtn, #importBtn, #addWBLink')
+      .forEach(el=>{ el.style.display = editing? 'inline-flex':'none'; });
+    $('#formatBar').style.display = editing? 'flex':'none';
+    editFab.classList.toggle('active', editing);
+
+    editFab.style.display = adminSession? 'inline-flex':'none';
+    saveFab.style.display = (adminSession && editing)? 'inline-flex':'none';
+  }
+
+  function updateAdminUI(){
+    editFab.style.display = adminSession? 'inline-flex':'none';
+    saveFab.style.display = (adminSession && editing)? 'inline-flex':'none';
+    /* Réglages : visible seulement si admin connecté */
+    const sb = document.getElementById('settingsBtn');
+    if(sb){ sb.style.display = adminSession ? 'inline-flex' : 'none'; }
+  }
+  function updateAuthUI(){
+    const has = (session || adminSession);
+    logoutBtn.style.display = has ? 'inline-flex' : 'none';
+    if(session && session.name){
+      const role = adminSession ? 'Admin' : 'Équipe';
+      userBadge.style.display = 'inline-flex';
+      userBadge.textContent = `${role} — ${session.name}`;
+    }else if(adminSession){
+      userBadge.style.display = 'inline-flex';
+      userBadge.textContent = `Admin`;
+    }else{
+      userBadge.style.display = 'none';
+      userBadge.textContent = '';
+    }
+  }
+
+  function logoutAll(){
+    setEditing(false);
+    lrm('session'); lrm('adminSession');
+    session=null; adminSession=false;
+    updateAdminUI(); updateAuthUI();
+    roleGate.style.display='flex'; roleGate.classList.add('open');
+    notify('Déconnecté.','info');
+  }
+  logoutBtn.addEventListener('click', logoutAll);
+
+  /* Réglages */
+  $('#toggleNewTeam')?.addEventListener('click', ()=>{ const i=$('#newTeamPass'); i.type=(i.type==='password'?'text':'password'); });
+  $('#toggleNewAdmin')?.addEventListener('click', ()=>{ const i=$('#newAdminPass'); i.type=(i.type==='password'?'text':'password'); });
+
+  $('#closeSettings')?.addEventListener('click', ()=> $('#settingsModal').classList.remove('open'));
+  $('#saveSettings')?.addEventListener('click', async ()=>{
+    if(!adminSession) return notify('Réservé admin','err');
+    const t=($('#newTeamPass').value||'').trim();
+    const a=($('#newAdminPass').value||'').trim();
+    try{
+      if(t) await __fb.changeTeamPass(t);
+      if(a){
+        const current = prompt('Confirmez votre PIN admin actuel :');
+        if(!current) return;
+        await __fb.changeAdminPass(current, a);
+      }
+      $('#settingsModal').classList.remove('open');
+      notify('Réglages enregistrés','ok');
+    }catch(err){ notify('Échec mise à jour: ' + (err?.message||err), 'err', 3000); }
+  });
+
+  $('#resetPasses')?.addEventListener('click', async ()=>{
+    if(!adminSession) return notify('Réservé admin','err');
+    if(!confirm('Réinitialiser le mot de passe Équipe et le PIN Admin aux valeurs par défaut ?')) return;
+    try{
+      await __fb.resetAuthToDefaults();
+      notify('Identifiants réinitialisés (défauts).','ok');
+    }catch(e){ notify('Échec de la réinitialisation','err'); }
+  });
+
+  /* Format bar */
+  const colorPicker=$('#foreColorPicker');
+  document.getElementById('formatBar').addEventListener('click',(e)=>{
+    const btn=e.target.closest('[data-cmd]'); if(!btn) return; document.execCommand(btn.dataset.cmd,false,null);
+  });
+  colorPicker.addEventListener('change', ()=>{ document.execCommand('foreColor', false, colorPicker.value); });
+
+  /* Pages (overlays) */
+  $('#btnScripts').addEventListener('click', ()=> openPage('#scriptsPage'));
+  $('#btnTools').addEventListener('click', ()=> openPage('#toolsPage'));
+  $('#btnWellbeing').addEventListener('click', ()=> openPage('#wellbeingPage'));
+  $('#btnBackScripts').addEventListener('click', ()=> closePage('#scriptsPage'));
+  $('#btnBackTools').addEventListener('click', ()=> closePage('#toolsPage'));
+  $('#btnBackWellbeing').addEventListener('click', ()=> closePage('#wellbeingPage'));
+
+  function openPage(sel){
+    $(sel).classList.add('open'); $(sel).setAttribute('aria-hidden','false');
+    document.documentElement.style.overflow='hidden'; document.body.style.overflow='hidden';
+  }
+  function closePage(sel){
+    $(sel).classList.remove('open'); $(sel).setAttribute('aria-hidden','true');
+    document.documentElement.style.overflow=''; document.body.style.overflow='';
+  }
+
+  /* SCRIPTS : state par défaut */
+  const DEFAULT_AGENCIES=[
+    {id:'ag1', name:'ID Auto – Venansault', code:'ID AUTO'},
+    {id:'ag2', name:'MVB Auto – Bordeaux',  code:'MVB Auto'},
+    {id:'ag3', name:'Elimat Automobile',    code:'Elimat Auto'},
+    {id:'ag4', name:'BS Auto – Essonne',    code:'BS Auto'}
+  ];
+  const DEFAULT_SCENARIOS=['Ouverture','Qualification','Objections','Prise de RDV','Clôture'];
+  const DEFAULT_TEXT={
+    'Ouverture':"Bonjour {{CIV}} {{PRENOM}}, {{AGENCE}} à l'appareil. Je vous appelle pour votre {{MODELE}}. Objectif : sécuriser et accélérer la vente.",
+    'Qualification':'CG au bon nom ? Véhicule dispo ? Entretien / factures, 2e clé, CT. Prix souhaité / délai.',
+    'Objections':"« Je préfère un particulier » → acheteurs qualifiés + démarches gérées. « J'ai déjà des contacts » → parfait, on filtre et on sécurise.",
+    'Prise de RDV':'Proposer 2 créneaux fermés. Récap : date/heure, adresse, pièces à apporter.',
+    'Clôture':'Merci. J’envoie un récap via WhatsApp Business. Répondez si besoin.'
+  };
+  let state = lget('state');
+  if(!state){
+    state={ agencies:[...DEFAULT_AGENCIES], scenarios:[...DEFAULT_SCENARIOS], texts:{} };
+    state.agencies.forEach(a=> state.scenarios.forEach(s=> state.texts[a.id+'::'+s]=DEFAULT_TEXT[s]||''));
+    lset('state', state);
+  }
+  const agencySel=$('#agencySel'); const tabs=$('#scenarioTabs'); const editor=$('#scriptEditor');
+  function renderAgencies(){ agencySel.innerHTML = state.agencies.map(a=>`<option value="${a.id}">${a.name}</option>`).join(''); }
+  function renderTabs(){ tabs.innerHTML=''; state.scenarios.forEach(s=>{ const b=document.createElement('button'); b.className='tab'; b.type='button'; b.textContent=s; b.dataset.sc=s; b.addEventListener('click',()=> selectScenario(s)); tabs.appendChild(b); }); }
+  function selectScenario(s){ $$('.tab',tabs).forEach(t=> t.classList.toggle('active', t.dataset.sc===s)); const aid=agencySel.value; editor.innerText = state.texts[aid+'::'+s]||''; editor.dataset.sc=s; }
+  renderAgencies(); renderTabs(); agencySel.value=state.agencies[0].id; selectScenario(state.scenarios[0]);
+
+  // Enregistrer (Scripts)
+  $('#saveBtnScripts').addEventListener('click', (e)=>{
+    e.preventDefault();
+    if(!adminSession) return notify('Réservé admin','err');
+    save('state', state);
+    notify('Enregistré ✔','ok');
+    flashSaveFab();
+  });
+
+  agencySel.addEventListener('change', ()=> selectScenario(editor.dataset.sc || state.scenarios[0]));
+  editor.addEventListener('input', ()=>{ if(!editing) return; const aid=agencySel.value; const s=editor.dataset.sc; state.texts[aid+'::'+s] = editor.innerText; save('state', state); });
+
+  /* OUTILS */
+  function platformIconSVG(plat){
+    const c = {web:'#2563eb', android:'#10b981', ios:'#111827', mac:'#111827', windows:'#0ea5e9', phone:'#16a34a'}[plat] || '#6b7280';
+    if(plat==='android') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M17.6 9h1.4c.6 0 1 .4 1 1v6.5c0 .8-.7 1.5-1.5 1.5H17.6V9zM4 10c0-.6.4-1 1-1h1.4v9H5.5C4.7 18 4 17.3 4 16.5V10zm2.4-3.2l1.2-2a.5.5 0 11.9.5l-1.2 2A6.96 6.96 0 0112 6c1.9 0 3.7.8 4.9 2.3l1.2-2a.5.5 0 11.9.5l-1.2 2A6.98 6.98 0 0120 12v5a2 2 0 01-2 2h-1v-7a1 1 0 00-1-1H8a1 1 0 00-1 1v7H6a2 2 0 01-2-2v-5c0-1.7.7-3.3 1.9-4.2zM9 21h2v-2H9v2zm4 0h2v-2h-2v2z"/></svg>`;
+    if(plat==='ios' || plat==='mac') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M16.7 13.1c0 3.1 2.7 4.1 2.8 4.1-.1.4-.4 1.3-1 2-0.6.9-1.3 1.7-2.3 1.7-1 .1-1.3-.6-2.5-.6s-1.6.6-2.6.6-1.7-.8-2.3-1.7c-1.3-1.9-2.3-5.3-1-7.6.7-1.2 2-2 3.3-2 .9 0 1.7.7 2.5.7s1.7-.7 2.9-.7c.5 0 2 .1 3 1.5-.1.1-1.8 1-1.8 3zM14.9 5.8c.5-.6.9-1.4.8-2.2-.8 0-1.7.5-2.2 1.1-.5.5-.9 1.4-.8 2.2.9.1 1.7-.5 2.2-1.1z"/></svg>`;
+    if(plat==='windows') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M3 4.5l8-1.1v8.1H3V4.5zm0 9.1h8v8.1l-8-1.1v-7zm10-9.7l8-1.2v9h-8v-7.8zm8 9.2V22l-8-1.2v-7.2h8z"/></svg>`;
+    if(plat==='web') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 6h-3.2a15.7 15.7 0 00-1.6-3.8A8.1 8.1 0 0118.9 8zM12 3.8a13.9 13.9 0 012 4.2H10a13.9 13.9 0 012-4.2zM5.1 8a8.1 8.1 0 014-3.8A15.7 15.7 0 007.5 8H5.1zm0 8h2.4a15.7 15.7 0 001.6 3.8A8.1 8.1 0 015.1 16zm6.9 4.2a13.9 13.9 0 01-2-4.2h4a13.9 13.9 0 01-2 4.2zM8.9 14a26.2 26.2 0 010-4h6.2a26.2 26.2 0 010 4H8.9zM16.5 19.8a15.7 15.7 0 001.6-3.8h3.2a8.1 8.1 0 01-4.8 3.8zM20.5 10h-3.2a26.2 26.2 0 010 4h3.2a8.6 8.6 0 000-4zM3.5 10h3.2a26.2 26.2 0 000 4H3.5a8.6 8.6 0 010-4z"/></svg>`;
+    if(plat==='phone') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M6.6 10.8a15.4 15.4 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1.1-.3 1.2.4 2.6.6 4 .6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.1 21 3 13.9 3 5c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.4.2 2.8.6 4 .1.4 0 .8-.3 1.1l-2.2 2.2z"/></svg>`;
+    return `<svg viewBox="0 0 24 24" fill="${c}"><circle cx="12" cy="12" r="10"/></svg>`;
+  }
+  function autoDetectPlatform(label,url){
+    const L=(label||'').toLowerCase(); const U=(url||'').toLowerCase();
+    if(/^tel:|^sms:/.test(U) || /appeler|téléphone|call/.test(L)) return 'phone';
+    if(/android|play\.google/.test(L+U)) return 'android';
+    if(/iphone|ios|apple\.com/.test(L+U)) return 'ios';
+    if(/mac|macos/.test(L+U)) return 'mac';
+    if(/win|windows|microsoft\.com/.test(L+U)) return 'windows';
+    if(/web|http|https|calendar\.google\.com|app|site/.test(L+U)) return 'web';
+    return 'web';
+  }
+  function decorateLinkChips(scope=document){
+    scope.querySelectorAll('.chip').forEach(chip=>{
+      let p=chip.querySelector('.picon');
+      const href=(chip.getAttribute('href')||'').toLowerCase();
+      const plat = chip.dataset.plat || chip.getAttribute('data-plat') || autoDetectPlatform(chip.textContent, href);
+      if(!p){
+        p=document.createElement('span'); p.className='picon'; p.setAttribute('data-plat', plat);
+        p.innerHTML=platformIconSVG(plat);
+        chip.insertBefore(p, chip.firstChild);
+      }else{
+        p.setAttribute('data-plat', plat);
+        p.innerHTML=platformIconSVG(plat);
+      }
+      let x=chip.querySelector('.x'); if(!x){ x=document.createElement('span'); x.className='x'; x.textContent='×'; chip.appendChild(x); }
+    });
+  }
+
+  /* Logos éditables */
+  function hydrateLogos(scope=document){
+    scope.querySelectorAll('.editable-logo').forEach(el=>{
+      const k = el.dataset.logoKey;
+      const saved = lget('logo:'+k);
+      if(saved){ el.innerHTML = `<img src="${saved}" alt="logo">`; }
+      const fallback = ()=>{ el.innerHTML = `<div style="width:48px;height:48px;border-radius:999px;background:#eef2ff;border:1px solid #e5e7eb;display:grid;place-items:center;color:#2563eb;font-weight:800">?</div>`; };
+      const img = el.querySelector('img'); if(img){ img.onerror=fallback; }
+      el.addEventListener('click', ()=>{
+        if(!editing) return;
+        const useFile = confirm('Importer un fichier image ? (OK = Fichier, Annuler = URL)');
+        if(useFile){
+          const input = document.getElementById('logoFile');
+          input.onchange = (e)=>{
+            const f = e.target.files?.[0]; if(!f) return;
+            const reader = new FileReader();
+            reader.onload = ()=>{ const dataUrl = reader.result; el.innerHTML = `<img src="${dataUrl}" alt="logo">`; save('logo:'+k, dataUrl); saveAppsHTML(); notify('Logo importé','ok'); input.value=''; };
+            reader.readAsDataURL(f);
+          };
+          input.click();
+        }else{
+          const cur = el.querySelector('img')?.src || '';
+          const url = prompt('URL du logo (PNG/SVG) :', cur || 'https://');
+          if(!url) return;
+          el.innerHTML = `<img src="${url}" alt="logo">`;
+          const testImg = el.querySelector('img'); if(testImg){ testImg.onerror=fallback; }
+          save('logo:'+k, url); saveAppsHTML(); notify('Logo mis à jour','ok');
+        }
+      });
+    });
+  }
+
+  /* Sauvegarde locale + cloud */
+  async function save(k, v){
+    lset(k, v);
+    try{
+      if(window.__fb && __fb.db){
+        const key = LS + k;
+        await __fb.setDoc(__fb.doc(__fb.db,'content',key), { html: JSON.stringify(v) }, { merge: true });
+      }
+    }catch(e){ console.warn('save cloud', e?.message||e); }
+  }
+
+  async function hydrateFromCloud(){
+    if(!(window.__fb && __fb.db)) return;
+    try{
+      const q = __fb.query(
+        __fb.collection(__fb.db,'content'),
+        __fb.orderBy('__name__'),
+        __fb.startAt(LS),
+        __fb.endAt(LS + '\uf8ff')
+      );
+      const snap = await __fb.getDocs(q);
+      snap.forEach(docSnap=>{
+        const id = docSnap.id.replace(LS,'');
+        const val = JSON.parse((docSnap.data().html||'null'));
+        if(val!==null){ lset(id, val); }
+      });
+
+      const savedApps = lget('appsHTML');
+      if(savedApps){
+        appsGrid.innerHTML = savedApps;
+        augmentAppCards(appsGrid);
+        hydrateEditable(appsGrid);
+        decorateLinkChips(appsGrid);
+        hydrateLogos(appsGrid);
+        window.__skipAppsTextOverride = true;
+      }
+      hydrateEditable(document);
+      decorateLinkChips(document);
+      hydrateLogos(document);
+    }catch(e){ console.warn('hydrateFromCloud', e?.message||e); }
+  }
+
+  /* Editable (texte + liens) */
+  function hydrateEditable(scope=document){
+    $$('.editable', scope).forEach(el=>{
+      const k=el.dataset.key; const sv=lget('text:'+k);
+      const isInApps = !!el.closest('#appsGrid');
+      if(!(window.__skipAppsTextOverride && isInApps)){
+        if(sv!=null) el.innerHTML=sv;
+      }
+      el.addEventListener('input',()=>{
+        if(!editing) return;
+        save('text:'+k, el.innerHTML);
+        if(isInApps) saveAppsHTML();
+      });
+    });
+    $$('.editable-link', scope).forEach(a=>{
+      const k=a.dataset.key; const sv=lget('link:'+k); if(sv) a.href=sv;
+      a.addEventListener('click',e=>{
+        const close=e.target.closest('.x');
+        if(close){
+          e.preventDefault(); if(!editing) return;
+          if(confirm('Supprimer ce lien ?')){ a.remove(); if(a.closest('#appsGrid')) saveAppsHTML(); }
+          return;
+        }
+        if(!editing) return; e.preventDefault();
+        const curLabel = a.textContent.trim();
+        const curHref  = a.getAttribute('href')||'';
+        const label = prompt('Nom (ex: C&N Solutions, Urgence santé 15) :', curLabel || 'Lien');
+        if(label===null) return;
+        const href  = prompt('URL/Numéro (ex: https://..., tel:0985408925) :', curHref || 'https://');
+        if(href===null) return;
+        a.textContent = label;
+        a.setAttribute('href', href);
+        const plat = /^tel:/.test(href) ? 'phone' : autoDetectPlatform(label, href);
+        let p=a.querySelector('.picon'); if(!p){ p=document.createElement('span'); p.className='picon'; a.prepend(p); }
+        p.innerHTML = platformIconSVG(plat);
+        a.dataset.plat = plat;
+        if(k) save('link:'+k, href);
+        if(a.closest('#appsGrid')) saveAppsHTML();
+      });
+    });
+  }
+
+  function augmentAppCards(scope=document){
+    $$('.app-card', scope).forEach(card=>{
+      const row = card.querySelector('[data-admin]') || null;
+      if(row){ row.style.display = editing? 'inline-flex':'none'; }
+    });
+  }
+
+  /* Ajouter un outil */
+  $('#addApp').addEventListener('click', ()=>{
+    if(!editing) return notify('Réservé admin','err');
+    const id='app_'+Math.random().toString(36).slice(2,8);
+    const card=document.createElement('article'); card.className='card span-6 app-card'; card.setAttribute('data-app-id', id);
+    card.innerHTML=`<div class="p"><div class="app">
+      <div class="icon editable-logo" data-logo-key="${id}-logo"><div style="width:48px;height:48px;border-radius:999px;background:#eef2ff;border:1px solid #e5e7eb;display:grid;place-items:center;color:#2563eb;font-weight:800">AP</div></div>
+      <div style="flex:1">
+        <h3 class="editable" data-key="${id}-title">Nouvel outil</h3>
+        <div class="muted editable" data-key="${id}-desc">Décrivez l’usage.</div>
+        <div class="links"></div>
+        <div class="row" data-admin style="margin-top:10px;">
+          <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+          <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
+        </div>
+        <details class="editable" data-key="${id}-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary><ol><li>Étape 1</li><li>Étape 2</li></ol></details>
+      </div></div></div>`;
+    appsGrid.appendChild(card);
+    hydrateEditable(card); decorateLinkChips(card); hydrateLogos(card); augmentAppCards(card);
+    saveAppsHTML();
+    notify('Outil ajouté','ok');
+  });
+
+  /* Actions dans la grille Outils */
+  appsGrid.addEventListener('click', (e)=>{
+    const btn = e.target.closest('[data-act]');
+    if(!btn) return;
+    if(!editing) { notify('Réservé admin','err'); return; }
+    const act = btn.getAttribute('data-act');
+    const card = btn.closest('.app-card');
+    if(!card) return;
+
+    if(act==='addLink'){
+      const label = prompt('Nom du lien (ex: Web, Android, iOS, macOS, Windows, Téléphone) :','Web');
+      if(label===null) return;
+      const href = prompt('URL/Numéro (ex: https://..., tel:0985408925) :','https://');
+      if(href===null) return;
+      const plat = /^tel:/.test(href) ? 'phone' : autoDetectPlatform(label, href);
+      const a = document.createElement('a');
+      a.className='chip editable-link';
+      a.setAttribute('href', href);
+      a.setAttribute('target','_blank');
+      a.setAttribute('rel','noopener');
+      a.setAttribute('data-plat', plat);
+      a.innerHTML = `<span class="picon" data-plat="${plat}">${platformIconSVG(plat)}</span>${label}<span class="x">×</span>`;
+      card.querySelector('.links').appendChild(a);
+      hydrateEditable(card); decorateLinkChips(card);
+      saveAppsHTML();
+      notify('Lien ajouté','ok');
+    }
+    if(act==='removeApp'){
+      if(confirm('Supprimer cet outil ?')){
+        card.remove();
+        saveAppsHTML();
+        notify('Outil supprimé','ok');
+      }
+    }
+  });
+
+  /* Sauvegarder quand on tape dans la grille Outils (admin uniquement) */
+  appsGrid.addEventListener('input', (e)=>{ if(editing){ saveAppsHTML(); } }, true);
+
+  /* Ajout de contacts Bien-être (admin) */
+  $('#addWBLink')?.addEventListener('click', ()=>{
+    if(!editing) return notify('Réservé admin','err');
+    const container = document.querySelector('#wbContacts');
+    const label = prompt('Nom du contact (ex: C&N Solutions, Médecin du travail) :','Nouveau contact');
+    if(!label) return;
+    const href  = prompt('Numéro tel: (ex: tel:0985408925) :','tel:');
+    if(!href) return;
+    const plat = /^tel:/.test(href) ? 'phone' : 'web';
+    const key  = 'wb-'+Math.random().toString(36).slice(2,8);
+    const a = document.createElement('a');
+    a.className='chip editable-link';
+    a.setAttribute('data-key', key);
+    a.setAttribute('href', href);
+    a.setAttribute('target','_blank');
+    a.setAttribute('rel','noopener');
+    a.setAttribute('data-plat', plat);
+    a.innerHTML = `<span class="picon" data-plat="${plat}">${platformIconSVG(plat)}</span>${label}<span class="x">×</span>`;
+    container.appendChild(a);
+    hydrateEditable(container); decorateLinkChips(container);
+    notify('Contact ajouté','ok');
+  });
+
+  document.addEventListener('visibilitychange', ()=>{ if(!editing){ document.querySelectorAll('[data-act="removeApp"]').forEach(b=> b.style.display='none'); }});
+
+  function initialDecorate(){
+    hydrateEditable(document); decorateLinkChips(document); hydrateLogos(document); augmentAppCards(document);
+    updateAdminUI(); updateAuthUI(); setEditing(false);
+  }
+  initialDecorate();
+
+  /* Import / Export */
+  $('#exportBtn').addEventListener('click', async (e)=>{
+    e.preventDefault(); if(!adminSession) return notify('Réservé admin','err');
+    const payload={ state:lget('state'), appsHTML:lget('appsHTML') };
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='cn-guide-backup.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1200);
+    notify('Export effectué','ok');
+  });
+  $('#importBtn').addEventListener('click', ()=>{ if(!adminSession) return notify('Réservé admin','err'); $('#importFile').click(); });
+  $('#importFile').addEventListener('change', async(e)=>{
+    const f=e.target.files[0]; if(!f) return; const txt=await f.text();
+    try{
+      const obj=JSON.parse(txt); if(obj.state) { state=obj.state; await save('state', state); }
+      if(obj.appsHTML){ appsGrid.innerHTML=obj.appsHTML; augmentAppCards(appsGrid); hydrateEditable(appsGrid); decorateLinkChips(appsGrid); hydrateLogos(appsGrid); await save('appsHTML', obj.appsHTML); }
+      renderAgencies(); renderTabs(); agencySel.value=state.agencies[0].id; selectScenario(state.scenarios[0]);
+      notify('Import terminé','ok');
+    }catch(err){ notify('Fichier invalide','err'); }
+  });
+
+  /* Fermer modals en cliquant hors de la feuille */
+  window.addEventListener('click', (e)=>{
+    if(e.target.classList?.contains('modal')) e.target.classList.remove('open');
+  });
+
+  /* Auto-hydratation si déjà connecté auparavant */
+  if(session || adminSession){ await hydrateFromCloud(); updateAdminUI(); updateAuthUI(); setEditing(false); }
+
+  /* Sauvegarde globale */
+  function saveAll(silent=false){
+    $$('.editable').forEach(el=>{
+      const k=el.dataset.key;
+      if(k) save('text:'+k, el.innerHTML);
+    });
+    saveAppsHTML();
+    if(state) save('state', state);
+    if(!silent){
+      notify('Enregistré ✔','ok');
+      flashSaveFab();
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
