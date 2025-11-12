@@ -84,6 +84,9 @@
   /* Lecture seule stricte côté Équipe (pas de caret/cursor) */
   body:not(.editing) .editable{caret-color:transparent; cursor:default}
 
+  /* ****** RENDRE L’EDITOR ÉDITABLE EN MODE ADMIN ****** */
+  .editor[contenteditable="true"]{outline:2px dashed rgba(124,58,237,.35); outline-offset:3px; background:#fff}
+
   /* PAGES (overlays) */
   .page{
     position:fixed; inset:0; z-index:60; background:#f8fafc; display:none;
@@ -841,6 +844,8 @@ function waitForFirebase(ms=10000){
   function setEditing(on){
     editing=!!on && adminSession;
     document.body.classList.toggle('editing', editing);
+
+    /* Rendre les blocs .editable modifiables */
     $$('.editable').forEach(el=>{
       if(editing){
         el.setAttribute('contenteditable','true');
@@ -848,6 +853,20 @@ function waitForFirebase(ms=10000){
         el.removeAttribute('contenteditable');
       }
     });
+
+    /* 👉 Rendre le #scriptEditor éditable en mode Admin */
+    const scriptEditor = document.getElementById('scriptEditor');
+    if(scriptEditor){
+      if(editing){
+        scriptEditor.setAttribute('contenteditable','true');
+        scriptEditor.setAttribute('aria-label','Éditeur de script (édition activée)');
+        scriptEditor.focus();
+      }else{
+        scriptEditor.removeAttribute('contenteditable');
+        scriptEditor.removeAttribute('aria-label');
+      }
+    }
+
     $$('#saveBtnScripts, #addScenario, #addAgency, #addApp, [data-admin], #exportBtn, #importBtn, #addWBLink')
       .forEach(el=>{ el.style.display = editing? 'inline-flex':'none'; });
     $('#formatBar').style.display = editing? 'flex':'none';
@@ -1070,7 +1089,7 @@ function waitForFirebase(ms=10000){
         __fb.collection(__fb.db,'content'),
         __fb.orderBy('__name__'),
         __fb.startAt(LS),
-        __fb.endAt(LS + '\uf8ff')
+        __fb.endAt(LS + '')
       );
       const snap = await __fb.getDocs(q);
       snap.forEach(docSnap=>{
@@ -1260,8 +1279,19 @@ function waitForFirebase(ms=10000){
     if(e.target.classList?.contains('modal')) e.target.classList.remove('open');
   });
 
-  /* Auto-hydratation si déjà connecté auparavant */
-  if(session || adminSession){ await hydrateFromCloud(); updateAdminUI(); updateAuthUI(); setEditing(false); }
+  /* Auto-hydratation : TOUJOURS récupérer le contenu cloud au chargement */
+  await hydrateFromCloud();
+  try {
+    const cloudState = lget('state');
+    if (cloudState) {
+      state = cloudState;
+      renderAgencies();
+      renderTabs();
+      agencySel.value = state.agencies?.[0]?.id || agencySel.value;
+      selectScenario(state.scenarios?.[0] || editor?.dataset?.sc || 'Ouverture');
+    }
+  } catch {}
+  updateAdminUI(); updateAuthUI(); setEditing(false);
 
   /* Sauvegarde globale */
   function saveAll(silent=false){
