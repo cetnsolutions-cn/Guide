@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -155,6 +157,15 @@
   .note--err{ background:linear-gradient(135deg,#ef4444,#f97316); border-color:transparent }
   .note--info{ background:#111827; color:#fff }
 
+  /* ====== ARCHIVAGE OUTILS ====== */
+  .app-card{ position:relative; }
+  .app-card.archived{ opacity:.6; filter:grayscale(.1); border-style:dashed; }
+  .arch-badge{
+    position:absolute; top:8px; right:8px;
+    font-size:11px; font-weight:800; padding:2px 6px; border-radius:999px;
+    background:#fef3c7; color:#7c2d12; border:1px solid #fde68a;
+  }
+
   @media (max-width:1080px){.container{max-width:100%;} .grid{grid-template-columns:repeat(12,1fr)}}
   @media (max-width:960px){.grid{grid-template-columns:1fr 1fr}.span-6{grid-column:span 1}.span-12{grid-column:span 2}}
   @media (max-width:560px){.grid{grid-template-columns:1fr}}
@@ -225,6 +236,9 @@
       <button id="btnBackTools" class="btn btn-ghost" type="button">← Accueil</button>
       <div style="font-weight:700">Outils essentiels à installer</div>
       <div class="row">
+        <label class="muted" data-admin style="display:none; align-items:center; gap:6px;">
+          <input id="showArchived" type="checkbox" style="transform:translateY(1px)" /> Afficher archivés
+        </label>
         <button id="addApp" class="btn btn-ghost" data-admin type="button" style="display:none">Ajouter un outil</button>
       </div>
     </div>
@@ -247,6 +261,7 @@
                 </div>
                 <div class="row" data-admin style="margin-top:10px; display:none">
                   <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
                   <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
                 </div>
                 <details class="editable" data-key="wa-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
@@ -272,6 +287,7 @@
                 </div>
                 <div class="row" data-admin style="margin-top:10px; display:none">
                   <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
                   <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
                 </div>
                 <details class="editable" data-key="lbc-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
@@ -298,6 +314,7 @@
                 </div>
                 <div class="row" data-admin style="margin-top:10px; display:none">
                   <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
                   <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
                 </div>
                 <details class="editable" data-key="ky-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
@@ -323,6 +340,7 @@
                 </div>
                 <div class="row" data-admin style="margin-top:10px; display:none">
                   <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
                   <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
                 </div>
                 <details class="editable" data-key="ga-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
@@ -346,6 +364,7 @@
                 </div>
                 <div class="row" data-admin style="margin-top:10px; display:none">
                   <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+                  <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
                   <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
                 </div>
                 <details class="editable" data-key="cnrdv-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary>
@@ -633,6 +652,7 @@ function waitForFirebase(ms=10000){
   const saveFab=$('#saveFab');
   const appsGrid=$('#appsGrid');
   const userBadge=$('#userBadge');
+  const showArchivedToggle=$('#showArchived');
 
   let session=lget('session');
   let adminSession=!!lget('adminSession',false);
@@ -867,19 +887,22 @@ function waitForFirebase(ms=10000){
       }
     }
 
+    /* Montrer/masquer les contrôles admin + le toggle archivé */
     $$('#saveBtnScripts, #addScenario, #addAgency, #addApp, [data-admin], #exportBtn, #importBtn, #addWBLink')
       .forEach(el=>{ el.style.display = editing? 'inline-flex':'none'; });
+
     $('#formatBar').style.display = editing? 'flex':'none';
     editFab.classList.toggle('active', editing);
 
     editFab.style.display = adminSession? 'inline-flex':'none';
     saveFab.style.display = (adminSession && editing)? 'inline-flex':'none';
+
+    updateArchiveVisibility();
   }
 
   function updateAdminUI(){
     editFab.style.display = adminSession? 'inline-flex':'none';
     saveFab.style.display = (adminSession && editing)? 'inline-flex':'none';
-    /* Réglages : visible seulement si admin connecté */
     const sb = document.getElementById('settingsBtn');
     if(sb){ sb.style.display = adminSession ? 'inline-flex' : 'none'; }
   }
@@ -1002,7 +1025,7 @@ function waitForFirebase(ms=10000){
   agencySel.addEventListener('change', ()=> selectScenario(editor.dataset.sc || state.scenarios[0]));
   editor.addEventListener('input', ()=>{ if(!editing) return; const aid=agencySel.value; const s=editor.dataset.sc; state.texts[aid+'::'+s] = editor.innerText; save('state', state); });
 
-  /* OUTILS */
+  /* ========================= OUTILS ========================= */
   function platformIconSVG(plat){
     const c = {web:'#2563eb', android:'#10b981', ios:'#111827', mac:'#111827', windows:'#0ea5e9', phone:'#16a34a'}[plat] || '#6b7280';
     if(plat==='android') return `<svg viewBox="0 0 24 24" fill="${c}"><path d="M17.6 9h1.4c.6 0 1 .4 1 1v6.5c0 .8-.7 1.5-1.5 1.5H17.6V9zM4 10c0-.6.4-1 1-1h1.4v9H5.5C4.7 18 4 17.3 4 16.5V10zm2.4-3.2l1.2-2a.5.5 0 11.9.5l-1.2 2A6.96 6.96 0 0112 6c1.9 0 3.7.8 4.9 2.3l1.2-2a.5.5 0 11.9.5l-1.2 2A6.98 6.98 0 0120 12v5a2 2 0 01-2 2h-1v-7a1 1 0 00-1-1H8a1 1 0 00-1 1v7H6a2 2 0 01-2-2v-5c0-1.7.7-3.3 1.9-4.2zM9 21h2v-2H9v2zm4 0h2v-2h-2v2z"/></svg>`;
@@ -1089,7 +1112,7 @@ function waitForFirebase(ms=10000){
         __fb.collection(__fb.db,'content'),
         __fb.orderBy('__name__'),
         __fb.startAt(LS),
-        __fb.endAt(LS + '')
+        __fb.endAt(LS + '\uf8ff')
       );
       const snap = await __fb.getDocs(q);
       snap.forEach(docSnap=>{
@@ -1110,6 +1133,8 @@ function waitForFirebase(ms=10000){
       hydrateEditable(document);
       decorateLinkChips(document);
       hydrateLogos(document);
+      augmentAppCards(document);
+      updateArchiveVisibility();
     }catch(e){ console.warn('hydrateFromCloud', e?.message||e); }
   }
 
@@ -1155,10 +1180,88 @@ function waitForFirebase(ms=10000){
     });
   }
 
+  /* ======= ARCHIVER / RESTAURER OUTILS ======= */
+  function isCardArchived(card){ return card && card.getAttribute('data-archived')==='1'; }
+
+  function ensureArchiveBadge(card){
+    let b = card.querySelector('.arch-badge');
+    if(isCardArchived(card)){
+      if(!b){
+        b = document.createElement('span');
+        b.className = 'arch-badge';
+        b.textContent = 'Archivé';
+        card.appendChild(b);
+      }
+    }else{
+      if(b) b.remove();
+    }
+  }
+
+  function ensureArchiveControls(card){
+    const row = card.querySelector('[data-admin]');
+    if(!row) return;
+
+    // Archive/restore button
+    let aBtn = row.querySelector('[data-act="archiveApp"], [data-act="restoreApp"]');
+    if(!aBtn){
+      aBtn = document.createElement('button');
+      aBtn.className = 'btn btn-ghost';
+      aBtn.setAttribute('data-act','archiveApp');
+      aBtn.type='button';
+      aBtn.textContent='Masquer';
+      // place before remove
+      const rem = row.querySelector('[data-act="removeApp"]');
+      if(rem) row.insertBefore(aBtn, rem); else row.appendChild(aBtn);
+    }
+    const archived = isCardArchived(card);
+    aBtn.setAttribute('data-act', archived ? 'restoreApp' : 'archiveApp');
+    aBtn.textContent = archived ? 'Restaurer' : 'Masquer';
+
+    // Style card + badge
+    card.classList.toggle('archived', archived);
+    ensureArchiveBadge(card);
+  }
+
+  function setCardArchived(card, archived){
+    if(!card) return;
+    if(archived){
+      card.setAttribute('data-archived','1');
+    }else{
+      card.removeAttribute('data-archived');
+    }
+    ensureArchiveControls(card);
+    saveAppsHTML();
+    updateArchiveVisibility();
+    notify(archived ? 'Outil archivé' : 'Outil restauré', 'ok');
+  }
+
+  function updateArchiveVisibility(){
+    const wantShow = editing ? !!lget('showArchived', false) : false;
+    if(showArchivedToggle){
+      showArchivedToggle.checked = wantShow;
+    }
+    $$('.app-card', appsGrid).forEach(card=>{
+      if(isCardArchived(card) && !wantShow){
+        card.style.display='none';
+      }else{
+        card.style.display='';
+      }
+    });
+  }
+
+  if(showArchivedToggle){
+    showArchivedToggle.addEventListener('change', ()=>{
+      const on = !!showArchivedToggle.checked;
+      save('showArchived', on);
+      updateArchiveVisibility();
+    });
+  }
+
   function augmentAppCards(scope=document){
     $$('.app-card', scope).forEach(card=>{
       const row = card.querySelector('[data-admin]') || null;
       if(row){ row.style.display = editing? 'inline-flex':'none'; }
+      ensureArchiveControls(card);
     });
   }
 
@@ -1175,6 +1278,7 @@ function waitForFirebase(ms=10000){
         <div class="links"></div>
         <div class="row" data-admin style="margin-top:10px;">
           <button class="btn btn-ghost" data-act="addLink" type="button">+ Ajouter un lien</button>
+          <button class="btn btn-ghost" data-act="archiveApp" type="button">Masquer</button>
           <button class="btn btn-danger" data-act="removeApp" type="button">Supprimer cet outil</button>
         </div>
         <details class="editable" data-key="${id}-howto" style="margin-top:10px"><summary>Comment l’utiliser</summary><ol><li>Étape 1</li><li>Étape 2</li></ol></details>
@@ -1211,6 +1315,12 @@ function waitForFirebase(ms=10000){
       hydrateEditable(card); decorateLinkChips(card);
       saveAppsHTML();
       notify('Lien ajouté','ok');
+    }
+    if(act==='archiveApp'){
+      setCardArchived(card, true);
+    }
+    if(act==='restoreApp'){
+      setCardArchived(card, false);
     }
     if(act==='removeApp'){
       if(confirm('Supprimer cet outil ?')){
@@ -1279,7 +1389,7 @@ function waitForFirebase(ms=10000){
     if(e.target.classList?.contains('modal')) e.target.classList.remove('open');
   });
 
-  /* Auto-hydratation : TOUJOURS récupérer le contenu cloud au chargement */
+  /* Auto-hydratation : récupérer le contenu cloud au chargement */
   await hydrateFromCloud();
   try {
     const cloudState = lget('state');
